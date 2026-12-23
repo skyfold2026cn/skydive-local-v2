@@ -77,7 +77,7 @@ class AgentService : Service() {
         if (intent?.action == ACTION_STOP) {
             stopRequested = true
             tts?.stop()
-            AgentBus.setState("已停止")
+            AgentBus.updateState("已停止")
             return START_STICKY
         }
 
@@ -111,14 +111,14 @@ class AgentService : Service() {
                 val baseUrl = prefs.getString("baseUrl", "http://127.0.0.1:8080/v1")!!
                 val model = prefs.getString("model", "qwen")!!
 
-                AgentBus.setState("开始执行: $command")
+                AgentBus.updateState("开始执行: $command")
                 val maxSteps = 20
                 var observation = ""
                 var finished = false
 
                 for (step in 1..maxSteps) {
                     if (stopRequested) {
-                        AgentBus.setState("已停止")
+                        AgentBus.updateState("已停止")
                         finished = true
                         break
                     }
@@ -141,12 +141,12 @@ class AgentService : Service() {
                     val jsonText = extractJson(content)
 
                     if (jsonText.isBlank()) {
-                        AgentBus.setState("模型输出异常，重试")
+                        AgentBus.updateState("模型输出异常，重试")
                         Thread.sleep(800)
                         continue
                     }
 
-                    AgentBus.setState("第${step}步: $jsonText")
+                    AgentBus.updateState("第${step}步: $jsonText")
                     val action = JSONObject(jsonText)
                     val type = action.optString("action")
 
@@ -154,14 +154,14 @@ class AgentService : Service() {
                         "done" -> {
                             val summary = action.optString("summary").trim()
                             if (summary.isNotEmpty()) {
-                                AgentBus.setState("完成: $summary")
+                                AgentBus.updateState("完成: $summary")
                                 speak(summary)
                             } else if (lastWebInfo.isNotBlank()) {
                                 val brief = lastWebInfo.take(120)
-                                AgentBus.setState("完成: $brief")
+                                AgentBus.updateState("完成: $brief")
                                 speak(brief)
                             } else {
-                                AgentBus.setState("任务完成: $command")
+                                AgentBus.updateState("任务完成: $command")
                             }
                             finished = true
                             return@Thread
@@ -169,7 +169,7 @@ class AgentService : Service() {
 
                         "web_search" -> {
                             val query = action.optString("query")
-                            AgentBus.setState("联网搜索: $query")
+                            AgentBus.updateState("联网搜索: $query")
                             observation = WebTool.search(query)
                             lastWebInfo = observation
                             Thread.sleep(300)
@@ -178,7 +178,7 @@ class AgentService : Service() {
 
                         "fetch_url" -> {
                             val url = action.optString("url")
-                            AgentBus.setState("抓取网页: $url")
+                            AgentBus.updateState("抓取网页: $url")
                             observation = WebTool.fetch(url)
                             lastWebInfo = observation
                             Thread.sleep(300)
@@ -203,7 +203,7 @@ class AgentService : Service() {
                             val result = ScreenAccessibilityService.instance?.executeAction(action)
                                 ?: "无障碍未连接"
                             if (result == "done") {
-                                AgentBus.setState("任务完成: $command")
+                                AgentBus.updateState("任务完成: $command")
                                 finished = true
                                 return@Thread
                             }
@@ -214,10 +214,10 @@ class AgentService : Service() {
                 }
 
                 if (!finished && !stopRequested) {
-                    AgentBus.setState("达到最大步骤，任务结束")
+                    AgentBus.updateState("达到最大步骤，任务结束")
                 }
             } catch (e: Exception) {
-                AgentBus.setState("错误: ${e.message}")
+                AgentBus.updateState("错误: ${e.message}")
             } finally {
                 synchronized(this@AgentService) {
                     val next = pendingCommand
