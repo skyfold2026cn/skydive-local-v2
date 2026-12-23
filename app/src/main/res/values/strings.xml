@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">SkydiveLocal</string>
+    <string name="accessibility_desc">本地离线AI读取屏幕并自动执行点击、输入、滑动。</string>
+</resources>
