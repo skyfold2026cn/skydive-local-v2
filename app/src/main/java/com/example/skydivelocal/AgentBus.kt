@@ -11,7 +11,7 @@ object AgentBus {
 
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    fun setState(value: String) {
+    fun updateState(value: String) {
         state = value
         mainHandler.post {
             listener?.invoke(value)
