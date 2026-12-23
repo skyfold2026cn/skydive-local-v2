@@ -110,7 +110,7 @@ class MainActivity : AppCompatActivity() {
                                 read += n
                                 if (total > 0 && read % (2 * 1024 * 1024) < buf.size) {
                                     val pct = (read * 100 / total).toInt()
-                                    AgentBus.setState("下载语音模型: $pct%")
+                                    AgentBus.updateState("下载语音模型: $pct%")
                                 }
                             }
                         }
