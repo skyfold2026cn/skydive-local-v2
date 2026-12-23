@@ -21,7 +21,7 @@ class ScreenAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
-        AgentBus.setState("无障碍服务已连接")
+        AgentBus.updateState("无障碍服务已连接")
     }
 
     override fun onDestroy() {
