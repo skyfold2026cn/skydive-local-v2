@@ -46,7 +46,7 @@ class VoiceService : Service() {
 
         val dir = File(filesDir, "vosk-model-small-cn-0.22")
         if (!File(dir, "am").exists()) {
-            AgentBus.setState("语音模型未下载，请先在App里下载")
+            AgentBus.updateState("语音模型未下载，请先在App里下载")
             stopSelf()
             return START_NOT_STICKY
         }
@@ -83,7 +83,7 @@ class VoiceService : Service() {
             audioRecord = ar
             ar.startRecording()
 
-            AgentBus.setState("实时语音监听中，请说指令...")
+            AgentBus.updateState("实时语音监听中，请说指令...")
             val buf = ByteArray(bufSize)
 
             while (running) {
@@ -94,12 +94,12 @@ class VoiceService : Service() {
                         if (text.isNotEmpty()) handleText(text)
                     } else {
                         val partial = JSONObject(rec.partialResult).optString("partial").trim()
-                        if (partial.isNotEmpty()) AgentBus.setState("识别中: $partial")
+                        if (partial.isNotEmpty()) AgentBus.updateState("识别中: $partial")
                     }
                 }
             }
         } catch (e: Exception) {
-            AgentBus.setState("语音识别错误: ${e.message}")
+            AgentBus.updateState("语音识别错误: ${e.message}")
         } finally {
             try { ar?.stop(); ar?.release() } catch (_: Exception) {}
             try { rec?.close() } catch (_: Exception) {}
@@ -113,7 +113,7 @@ class VoiceService : Service() {
         if (clean.contains("停止") || clean.contains("停下") || clean.contains("取消")) {
             val stopIntent = Intent(this, AgentService::class.java).setAction(AgentService.ACTION_STOP)
             startService(stopIntent)
-            AgentBus.setState("语音已打断当前任务")
+            AgentBus.updateState("语音已打断当前任务")
             return
         }
 
@@ -121,7 +121,7 @@ class VoiceService : Service() {
         if (now - lastTrigger < 2500) return
         lastTrigger = now
 
-        AgentBus.setState("语音指令: $text")
+        AgentBus.updateState("语音指令: $text")
         val intent = Intent(this, AgentService::class.java)
             .putExtra(AgentService.EXTRA_COMMAND, text)
         ContextCompat.startForegroundService(this, intent)
